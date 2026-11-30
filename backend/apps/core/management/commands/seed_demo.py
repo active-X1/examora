@@ -3,14 +3,21 @@
 Everything here is ORIGINAL placeholder content written for EXAMORA development. It is not JAMB content,
 not an official past question, and must never be shipped to real students.
 """
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand
 from django.db import transaction
 
 from apps.examinations.models import Examination, ExaminationSeason, ExaminationSubject, Subject
-from apps.question_bank.models import EditorialAudit, Question, QuestionOption, QuestionReview, QuestionSource, Topic
+from apps.question_bank.models import (
+    EditorialAudit,
+    Question,
+    QuestionOption,
+    QuestionReview,
+    QuestionSource,
+    Topic,
+)
 from apps.subscriptions.models import AccessRule
 
 P = lambda text: [{"type": "paragraph", "text": text}]  # noqa: E731
@@ -36,8 +43,8 @@ class Command(BaseCommand):
         ExaminationSubject.objects.get_or_create(examination=exam, subject=subject)
         ExaminationSeason.objects.get_or_create(
             examination=exam, code="2026",
-            defaults={"name": "2026 season (demo dates)", "starts_at": datetime(2026, 1, 1, tzinfo=timezone.utc),
-                      "ends_at": datetime(2026, 12, 31, tzinfo=timezone.utc), "status": "active"},
+            defaults={"name": "2026 season (demo dates)", "starts_at": datetime(2026, 1, 1, tzinfo=UTC),
+                      "ends_at": datetime(2026, 12, 31, tzinfo=UTC), "status": "active"},
         )
         # Proposed policy from the product brief (UNCONFIRMED): latest two years free, third year 20/subject, older Pro.
         AccessRule.objects.get_or_create(examination=exam, years_back_min=0, years_back_max=1, tier="free")

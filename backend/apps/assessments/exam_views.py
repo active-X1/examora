@@ -9,7 +9,11 @@ from shared.responses import ok
 from . import exam_services as svc
 from .models import ExamSession
 from .serializers import (
-    ExamAnswerSerializer, FlagSerializer, StartExamSerializer, exam_payload, result_payload,
+    ExamAnswerSerializer,
+    FlagSerializer,
+    StartExamSerializer,
+    exam_payload,
+    result_payload,
 )
 
 
