@@ -1,0 +1,37 @@
+# Project status
+
+## Current milestone
+Phase 1, step 1 — question-bank / practice vertical slice (backend + minimal frontend).
+
+## Written in this step (NOT yet executed anywhere)
+- Custom `User` (UUID, email, case-insensitive unique), session+CSRF auth endpoints, subject selection
+- Catalogue: Examination (`latest_year` anchor), Season, Subject
+- Question bank: structured content blocks, options with one-correct DB constraint, sources with rights status, reviews, append-only audit, editorial workflow services, staff API with per-action permissions
+- Access: `AccessRule`, `Entitlement`, `UsageRecord`, fail-closed decisions, transactional allowance
+- Practice: sessions, server-side scoring, idempotent answers, ownership checks, revision snapshot
+- Frontend: API client with CSRF, auth pages, subject/practice flow (replaces the marketing landing)
+- `seed_demo` command, test suites, CI workflow, docs (ADR 0002, access-control, API contracts, test plan)
+
+## Added in step 2 (also NOT yet executed)
+Timed CBT: `ExamSession/Question/Answer/Result`, server-owned deadline, lazy auto-submit, idempotent start/submit, ordered answer writes, flags, results and review, exam + result pages, ~14 tests. Also fixed: editing a question's options now updates in place (previously it would have crashed on options referenced by student answers).
+
+## Added in step 3 (also NOT yet executed)
+`close_expired_exams` sweeper command; validated bulk import (preview by default, drafts only, all-or-nothing, duplicate detection); bookmarks; attempt history; history list and bookmark button in the UI; ~12 more tests.
+
+## Added in step 4 (also NOT yet executed)
+Static review pass (custom AST lint found only minor issues, fixed). Password reset (Django signed tokens, no email enumeration, 1-hour single-use links) with forgot/reset pages and tests. Email uses the console backend until a provider is chosen (`EMAIL_*` env vars).
+
+## Added in step 5 (also NOT yet executed)
+`mobile/`: Capacitor Android shell that opens the deployed web app, plus an `Android APK` GitHub Actions workflow. Build setup and prerequisites in `mobile/README.md`. No application code changed.
+
+## Verification status — read this
+The authoring environment had no network, so Django/DRF/npm packages were never installed. Only Python syntax checks ran. **Migrations were not generated, no test has run, and the frontend has not been type-checked or built.** Expect some first-run fixes. Order: `makemigrations` → `test` → `npm install && npm run typecheck && npm run build`.
+
+## Open decisions (see docs/access-control.md)
+Allowance scope/reset and consumption moment; email/phone verification; subject combinations; content rights; Pro benefits; season dates; solo-reviewer policy (relaxed only in development settings).
+
+## Next
+1. Run and fix the checks above; commit migrations; add the Render cron job for `close_expired_exams`.
+2. Offline answer queue; decide corrected-question scoring policy.
+3. Staff admin UI for the editorial queue; decide email verification vs phone sign-up (students may not all use email).
+4. Paystack only once merchant setup is done with a parent/guardian.

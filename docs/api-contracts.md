@@ -1,0 +1,54 @@
+# API contracts (implemented slice)
+
+Base `/api/v1/`. Success: `{"data": ..., "meta": {}}`. Error: `{"error": {"code", "message", "fields"}}`. Session cookie auth; unsafe methods need `X-CSRFToken` (get it from `GET /auth/csrf/`). Everything requires login unless noted.
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/health/` | public |
+| GET | `/auth/csrf/` | public; sets CSRF cookie |
+| POST | `/auth/register/` `{email,password,display_name?}` | public, throttled, logs in; 201 |
+| POST | `/auth/login/` `{email,password}` | public, throttled; 401 `INVALID_CREDENTIALS` |
+| POST | `/auth/password-reset/` `{email}` | public, throttled; identical response whether or not the email exists |
+| POST | `/auth/password-reset/confirm/` `{uid,token,password}` | public; token single-use, 1 hour; 400 `INVALID_RESET_LINK` / `WEAK_PASSWORD` |
+| POST | `/auth/logout/` · GET `/auth/me/` | |
+| GET | `/examinations/` · `/subjects/?examination=JAMB` | |
+| GET/PUT | `/me/subjects/` `{examination, subjects:[codes]}` | only offered subjects |
+| GET | `/questions/?subject=&topic=&year=&page=` | **metadata only** (no stem/options) |
+| GET | `/questions/{id}/` | content without key/explanation; 403 `PRO_REQUIRED` / `ALLOWANCE_EXHAUSTED` |
+| POST | `/practice/sessions/` `{examination,subject,topic?,year?,count≤20}` | 201; 403/404 `NO_QUESTIONS` |
+| GET | `/practice/sessions/{id}/` | owner only (others get 404); feedback only for answered items |
+| POST | `/practice/sessions/{id}/answers/` `{question_id, option_id}` | 201 first time, 200 identical repeat, 409 `ALREADY_ANSWERED` / `QUESTION_CHANGED`, 422 `INVALID_OPTION` |
+
+Staff (need the named Django permission, not just `is_staff`):
+
+| Method | Path | Permission |
+|---|---|---|
+| GET/POST | `/admin/questions/` | view / add |
+| GET/PATCH | `/admin/questions/{id}/` | view / change (draft only) |
+| POST | `.../submit-review/` | change |
+| POST | `.../review/` `{decision, answer_key_verified, explanation_reviewed, notes}` | review (author ≠ reviewer unless setting relaxed) |
+| POST | `.../publish/` · `.../unpublish/` | publish |
+
+Timed exams (server owns clock, question set and score):
+
+| Method | Path | Notes |
+|---|---|---|
+| POST | `/exams/sessions/` `{examination,subject,topic?,year?,count≤60}` | duration = questions × `EXAMORA_EXAM_SECONDS_PER_QUESTION` (client cannot set it); 201 new, 200 if a live session already exists (no double allowance spend) |
+| GET | `/exams/sessions/{id}/` | owner only; returns `seconds_remaining`, `server_now`; **auto-submits if past deadline**; no keys |
+| PATCH | `/exams/sessions/{id}/answers/` `{question_id,option_id,seq}` | answer is changeable until submit; `seq` orders retries (`outcome: "stale"` = server kept a newer answer); 409 `EXAM_EXPIRED` / `EXAM_NOT_IN_PROGRESS` |
+| POST | `/exams/sessions/{id}/flag/` `{question_id,flagged}` | |
+| POST | `/exams/sessions/{id}/submit/` | idempotent; score computed server-side, client score ignored |
+| GET | `/results/{id}/` · `/results/{id}/review/` | only after submission (409 `EXAM_NOT_SUBMITTED`); review reveals key + explanations |
+
+Library and tools:
+
+| Method | Path | Notes |
+|---|---|---|
+| GET/POST | `/bookmarks/` `{question_id}` | metadata only; published questions only; 201 new / 200 repeat |
+| DELETE | `/bookmarks/{question_id}/` | idempotent |
+| GET | `/history/` | the caller's last 50 exams and practice sessions |
+| POST (staff, add_question) | `/admin/questions/import/` `{rows≤200, dry_run=true}` | rows = admin payload with `source_title`; preview by default; all-or-nothing; imports **drafts only**; exact duplicates skipped |
+
+Ops: `python manage.py close_expired_exams` closes abandoned exams; schedule it every minute (Render cron job).
+
+Not yet built: offline answer queue, payments, email verification.
