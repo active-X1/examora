@@ -11,6 +11,12 @@ Base `/api/v1/`. Success: `{"data": ..., "meta": {}}`. Error: `{"error": {"code"
 | POST | `/auth/password-reset/` `{email}` | public, throttled; identical response whether or not the email exists |
 | POST | `/auth/password-reset/confirm/` `{uid,token,password}` | public; token single-use, 1 hour; 400 `INVALID_RESET_LINK` / `WEAK_PASSWORD` |
 | POST | `/auth/logout/` · GET `/auth/me/` | |
+| POST | `/auth/native/register/` `{email,password,display_name?}` | Android app; no cookie/CSRF; 201 `{token, user}` (ADR 0004) |
+| POST | `/auth/native/login/` `{email,password}` | Android app; `{token, user}`; 401 `INVALID_CREDENTIALS` |
+| POST | `/auth/native/password-reset/` `{email}` | Android app; emails a code; same response whether or not the email exists |
+| POST | `/auth/native/password-reset/confirm/` `{code,password}` | Android app; code works once, 1 hour; revokes all tokens |
+
+Android app requests send `Authorization: Token <key>` instead of the session cookie; `/auth/logout/` and `/auth/me/` accept either.
 | GET | `/examinations/` · `/subjects/?examination=JAMB` | |
 | GET/PUT | `/me/subjects/` `{examination, subjects:[codes]}` | only offered subjects |
 | GET | `/questions/?subject=&topic=&year=&page=` | **metadata only** (no stem/options) |

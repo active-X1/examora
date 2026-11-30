@@ -1,5 +1,20 @@
 const BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? '/api/v1'
 
+// Web build: session cookie + CSRF (ADR 0002). Android build (VITE_AUTH_MODE=token): bearer token (ADR 0004).
+export const IS_NATIVE = import.meta.env.VITE_AUTH_MODE === 'token'
+const TOKEN_KEY = 'examora.token'
+export const tokenStore = {
+  get(): string | null {
+    try { return localStorage.getItem(TOKEN_KEY) } catch { return null }
+  },
+  set(token: string) {
+    try { localStorage.setItem(TOKEN_KEY, token) } catch { /* storage unavailable: user must sign in again next launch */ }
+  },
+  clear() {
+    try { localStorage.removeItem(TOKEN_KEY) } catch { /* nothing stored */ }
+  },
+}
+
 export class ApiRequestError extends Error {
   status: number
   code: string
@@ -27,8 +42,11 @@ async function ensureCsrf(): Promise<string> {
 export async function api<T>(path: string, options: { method?: string; body?: unknown } = {}): Promise<T> {
   const method = options.method ?? 'GET'
   const headers: Record<string, string> = { Accept: 'application/json' }
-  if (method !== 'GET') {
-    headers['Content-Type'] = 'application/json'
+  if (method !== 'GET') headers['Content-Type'] = 'application/json'
+  if (IS_NATIVE) {
+    const token = tokenStore.get()
+    if (token) headers.Authorization = `Token ${token}`
+  } else if (method !== 'GET') {
     headers['X-CSRFToken'] = await ensureCsrf()
   }
   let response: Response
@@ -36,7 +54,7 @@ export async function api<T>(path: string, options: { method?: string; body?: un
     response = await fetch(`${BASE}${path}`, {
       method,
       headers,
-      credentials: 'include',
+      credentials: IS_NATIVE ? 'omit' : 'include',
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
     })
   } catch {

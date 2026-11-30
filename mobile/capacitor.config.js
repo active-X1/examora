@@ -1,14 +1,17 @@
-// The APK loads the deployed EXAMORA website (same origin as the API proxy), so the
-// session + CSRF cookie design from ADR 0002 works unchanged. Set CAP_SERVER_URL to that address.
-const url = (process.env.CAP_SERVER_URL || '').replace(/\/+$/, '')
-if (!/^https:\/\/[^/]+/.test(url)) {
-  throw new Error('Set CAP_SERVER_URL to your deployed EXAMORA address, e.g. https://examora.vercel.app')
+// Two ways to build the app (see mobile/README.md):
+//  * bundled (default): the React app is built with VITE_AUTH_MODE=token and packed into the APK (webDir www-app)
+//  * remote: set CAP_SERVER_URL and the APK just opens your deployed website (webDir www)
+const remote = (process.env.CAP_SERVER_URL || '').replace(/\/+$/, '')
+if (remote && !/^https:\/\/[^/]+/.test(remote)) {
+  throw new Error('CAP_SERVER_URL must start with https://, e.g. https://examora.vercel.app')
 }
 
-module.exports = {
+const config = {
   appId: 'com.examora.app',
   appName: 'EXAMORA',
-  webDir: 'www',
+  webDir: remote ? 'www' : 'www-app',
   backgroundColor: '#101827',
-  server: { url, cleartext: false, errorPath: 'offline.html' },
 }
+if (remote) config.server = { url: remote, cleartext: false, errorPath: 'offline.html' }
+
+module.exports = config

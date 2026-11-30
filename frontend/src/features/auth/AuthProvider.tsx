@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
-import { api, ApiRequestError } from '../../lib/api'
+import { api, ApiRequestError, IS_NATIVE, tokenStore } from '../../lib/api'
 import type { User } from '../../types/api'
 import { AuthContext } from './AuthContext'
 import type { AuthState } from './AuthContext'
@@ -10,22 +10,50 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
+    if (IS_NATIVE && !tokenStore.get()) { // fresh install or signed out: nothing to check
+      setLoading(false)
+      return
+    }
     api<User>('/auth/me/')
       .then(setUser)
       .catch((e: unknown) => {
         if (!(e instanceof ApiRequestError) || e.status >= 500) console.error(e)
+        // A rejected token is dead; a network failure is not, so keep the token for the next launch.
+        if (IS_NATIVE && e instanceof ApiRequestError && (e.status === 401 || e.status === 403)) tokenStore.clear()
         setUser(null)
       })
       .finally(() => setLoading(false))
   }, [])
 
   const login = useCallback(async (email: string, password: string) => {
+    if (IS_NATIVE) {
+      const r = await api<{ token: string; user: User }>('/auth/native/login/', { method: 'POST', body: { email, password } })
+      tokenStore.set(r.token)
+      setUser(r.user)
+      return
+    }
     setUser(await api<User>('/auth/login/', { method: 'POST', body: { email, password } }))
   }, [])
   const register = useCallback(async (email: string, password: string, display_name: string) => {
+    if (IS_NATIVE) {
+      const r = await api<{ token: string; user: User }>('/auth/native/register/', { method: 'POST', body: { email, password, display_name } })
+      tokenStore.set(r.token)
+      setUser(r.user)
+      return
+    }
     setUser(await api<User>('/auth/register/', { method: 'POST', body: { email, password, display_name } }))
   }, [])
   const logout = useCallback(async () => {
+    if (IS_NATIVE) {
+      try {
+        await api('/auth/logout/', { method: 'POST' })
+      } catch {
+        // offline: still sign out on this device; the server token is revoked on the next password reset
+      }
+      tokenStore.clear()
+      setUser(null)
+      return
+    }
     await api('/auth/logout/', { method: 'POST' })
     setUser(null)
   }, [])

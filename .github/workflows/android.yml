@@ -10,7 +10,8 @@ jobs:
     runs-on: ubuntu-latest
     defaults: { run: { working-directory: mobile } }
     env:
-      CAP_SERVER_URL: ${{ vars.CAP_SERVER_URL }}
+      API_BASE_URL: ${{ vars.API_BASE_URL }}        # bundled mode (default)
+      CAP_SERVER_URL: ${{ vars.CAP_SERVER_URL }}    # optional: remote mode, leave unset for bundled
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

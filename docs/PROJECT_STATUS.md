@@ -22,7 +22,7 @@ Timed CBT: `ExamSession/Question/Answer/Result`, server-owned deadline, lazy aut
 Static review pass (custom AST lint found only minor issues, fixed). Password reset (Django signed tokens, no email enumeration, 1-hour single-use links) with forgot/reset pages and tests. Email uses the console backend until a provider is chosen (`EMAIL_*` env vars).
 
 ## Added in step 5 (also NOT yet executed)
-`mobile/`: Capacitor Android shell that opens the deployed web app, plus an `Android APK` GitHub Actions workflow. Build setup and prerequisites in `mobile/README.md`. No application code changed.
+Android app. `mobile/`: Capacitor project + `Android APK` GitHub Actions workflow (see `mobile/README.md`). Because the app is served from another origin than the API, it uses token login (ADR 0004): `/auth/native/*` endpoints, DRF `authtoken`, code-based password reset, token revocation on logout and reset, ~13 new tests (`test_native_auth.py`). Frontend: `VITE_AUTH_MODE=token` build switch (bearer header, hash routing, reset-code page); the web build is unchanged. Also refactored password-reset into shared helpers, and a web password reset now signs out mobile tokens too.
 
 ## Verification status — read this
 The authoring environment had no network, so Django/DRF/npm packages were never installed. Only Python syntax checks ran. **Migrations were not generated, no test has run, and the frontend has not been type-checked or built.** Expect some first-run fixes. Order: `makemigrations` → `test` → `npm install && npm run typecheck && npm run build`.
