@@ -3,7 +3,7 @@
 Unlike seed_demo it creates NO staff accounts and no known passwords, so it is safe on a public server.
 """
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand
@@ -40,8 +40,8 @@ class Command(BaseCommand):
             exam.save(update_fields=["latest_year"])
         ExaminationSeason.objects.get_or_create(
             examination=exam, code="2026",
-            defaults={"name": "2026 season", "starts_at": datetime(2026, 1, 1, tzinfo=timezone.utc),
-                      "ends_at": datetime(2026, 12, 31, tzinfo=timezone.utc), "status": "active"},
+            defaults={"name": "2026 season", "starts_at": datetime(2026, 1, 1, tzinfo=UTC),
+                      "ends_at": datetime(2026, 12, 31, tzinfo=UTC), "status": "active"},
         )
         # Proposed policy from the product brief (UNCONFIRMED): latest two years free, third year limited, older Pro.
         AccessRule.objects.get_or_create(examination=exam, years_back_min=0, years_back_max=1, tier="free")
