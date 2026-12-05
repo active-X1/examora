@@ -24,6 +24,11 @@ Static review pass (custom AST lint found only minor issues, fixed). Password re
 ## Added in step 5 (also NOT yet executed)
 Android app. `mobile/`: Capacitor project + `Android APK` GitHub Actions workflow (see `mobile/README.md`). Because the app is served from another origin than the API, it uses token login (ADR 0004): `/auth/native/*` endpoints, DRF `authtoken`, code-based password reset, token revocation on logout and reset, ~13 new tests (`test_native_auth.py`). Frontend: `VITE_AUTH_MODE=token` build switch (bearer header, hash routing, reset-code page); the web build is unchanged. Also refactored password-reset into shared helpers, and a web password reset now signs out mobile tokens too.
 
+## Added in step 6 (NOT yet executed in CI)
+Content: `python manage.py seed_content` loads 6 subjects (English, Mathematics, Physics, Chemistry, Biology, Economics) with 60 original practice questions (10 each, years 2026/2025 so they are free). Idempotent, creates no staff accounts. AI-drafted: proof-read before relying on them; the audit trail says so. `seed_demo` now refuses to run without `SEED_STAFF_PASSWORD` unless DEBUG.
+AI tutor: `apps/ai_tutor`, `POST /ai/ask/` via OpenRouter with a server-side key. A question can be explained only after the student answered it (practice) or submitted the exam; AI is off while an exam is running; 30 requests/hour; no new database tables. UI: "Ask AI tutor" on practice feedback and exam review, plus an `/ai` page.
+Not done: image upload to the AI, answer-quality review of the 60 questions, per-plan AI limits (product decision).
+
 ## Verification status — read this
 The authoring environment had no network, so Django/DRF/npm packages were never installed. Only Python syntax checks ran. **Migrations were not generated, no test has run, and the frontend has not been type-checked or built.** Expect some first-run fixes. Order: `makemigrations` → `test` → `npm install && npm run typecheck && npm run build`.
 

@@ -16,6 +16,8 @@ Base `/api/v1/`. Success: `{"data": ..., "meta": {}}`. Error: `{"error": {"code"
 | POST | `/auth/native/password-reset/` `{email}` | Android app; emails a code; same response whether or not the email exists |
 | POST | `/auth/native/password-reset/confirm/` `{code,password}` | Android app; code works once, 1 hour; revokes all tokens |
 
+| POST | `/ai/ask/` `{message, question_id?, history?[]}` | AI tutor (OpenRouter, server-side key). `200 {reply}`. 403 `QUESTION_NOT_ANSWERED` if `question_id` was not answered/submitted by this user; 403 `AI_PAUSED_DURING_EXAM` while a timed exam runs; 503 `AI_UNAVAILABLE`; throttled 30/hour |
+
 Android app requests send `Authorization: Token <key>` instead of the session cookie; `/auth/logout/` and `/auth/me/` accept either.
 | GET | `/examinations/` · `/subjects/?examination=JAMB` | |
 | GET/PUT | `/me/subjects/` `{examination, subjects:[codes]}` | only offered subjects |

@@ -12,6 +12,7 @@ urlpatterns = [
                 path("", include("apps.examinations.urls")),
                 path("", include("apps.question_bank.urls")),
                 path("", include("apps.assessments.urls")),
+                path("", include("apps.ai_tutor.urls")),
             ]
         ),
     ),

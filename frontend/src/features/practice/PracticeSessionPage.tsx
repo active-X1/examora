@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import AskAi from '../../components/AskAi'
 import RenderBlocks from '../../components/RenderBlocks'
 import { api, ApiRequestError } from '../../lib/api'
 import type { Feedback, PracticeSession } from '../../types/api'
@@ -78,6 +79,7 @@ export default function PracticeSessionPage() {
             )}
           </div>
         )}
+        {fb && <AskAi key={item.question.id} questionId={item.question.id} />}
         {error && <p role="alert" className="mt-3 text-sm font-semibold text-red-700">{error}</p>}
       </section>
       <nav className="mt-4 flex items-center justify-between" aria-label="Question navigation">

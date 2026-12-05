@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import AskAi from '../../components/AskAi'
 import RenderBlocks from '../../components/RenderBlocks'
 import { api } from '../../lib/api'
 import type { ExamResult, ExamSession, ReviewItem } from '../../types/api'
@@ -47,6 +48,7 @@ export default function ResultPage() {
               <p className="mt-2 text-sm">Correct answer: <strong>{r.correct_option_key}</strong>{r.selected_option_id && r.status === 'wrong' ? <> · You chose <strong>{q.options.find((o) => o.id === r.selected_option_id)?.key}</strong></> : null}</p>
               <div className="mt-2 text-sm text-slate-700"><RenderBlocks blocks={r.explanation} /></div>
               <button onClick={() => void bookmark(r.question_id)} disabled={saved.has(r.question_id)} className="mt-2 text-sm font-bold text-brand underline disabled:no-underline disabled:text-slate-500">{saved.has(r.question_id) ? 'Bookmarked' : 'Bookmark'}</button>
+              <AskAi questionId={r.question_id} />
             </li>
           )
         })}

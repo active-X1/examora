@@ -1,6 +1,5 @@
 import os
 from pathlib import Path
-
 import dj_database_url
 from dotenv import load_dotenv
 
@@ -27,6 +26,7 @@ INSTALLED_APPS = [
     "apps.question_bank",
     "apps.subscriptions",
     "apps.assessments",
+    "apps.ai_tutor",
 ]
 
 AUTH_USER_MODEL = "accounts.User"
@@ -97,7 +97,7 @@ REST_FRAMEWORK = {
     ],
     "EXCEPTION_HANDLER": "shared.exceptions.exception_handler",
     "DEFAULT_THROTTLE_CLASSES": ["rest_framework.throttling.UserRateThrottle"],
-    "DEFAULT_THROTTLE_RATES": {"user": "300/min", "auth": "10/min"},
+    "DEFAULT_THROTTLE_RATES": {"user": "300/min", "auth": "10/min", "ai": "30/hour"},
 }
 
 # Browser auth: HttpOnly session cookie + CSRF (ADR 0002).
@@ -116,6 +116,12 @@ EXAMORA_EXAM_SECONDS_PER_QUESTION = int(os.getenv("EXAMORA_EXAM_SECONDS_PER_QUES
 EXAMORA_EXAM_MAX_QUESTIONS = 60
 
 # Email (password reset). Console backend until a provider is chosen; set EMAIL_* env vars in production.
+# AI tutor (OpenRouter). The key is a server-side secret: set OPENROUTER_API_KEY in the host's environment.
+OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY", "")
+OPENROUTER_MODEL = os.getenv("OPENROUTER_MODEL", "openai/gpt-4o-mini")
+OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
+AI_TIMEOUT_SECONDS = int(os.getenv("AI_TIMEOUT_SECONDS", "25"))  # keep below gunicorn's --timeout
+
 EXAMORA_FRONTEND_URL = os.getenv("EXAMORA_FRONTEND_URL", "http://localhost:5173").rstrip("/")
 EMAIL_BACKEND = os.getenv("EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend")
 EMAIL_HOST = os.getenv("EMAIL_HOST", "")

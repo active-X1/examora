@@ -3,21 +3,16 @@
 Everything here is ORIGINAL placeholder content written for EXAMORA development. It is not JAMB content,
 not an official past question, and must never be shipped to real students.
 """
-from datetime import UTC, datetime
+import os
+from datetime import datetime, timezone
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
 from apps.examinations.models import Examination, ExaminationSeason, ExaminationSubject, Subject
-from apps.question_bank.models import (
-    EditorialAudit,
-    Question,
-    QuestionOption,
-    QuestionReview,
-    QuestionSource,
-    Topic,
-)
+from apps.question_bank.models import EditorialAudit, Question, QuestionOption, QuestionReview, QuestionSource, Topic
 from apps.subscriptions.models import AccessRule
 
 P = lambda text: [{"type": "paragraph", "text": text}]  # noqa: E731
@@ -37,14 +32,18 @@ class Command(BaseCommand):
 
     @transaction.atomic
     def handle(self, *args, **options):
+        # The old default password was written in a public repo: only allow it when DEBUG is on.
+        password = os.getenv("SEED_STAFF_PASSWORD") or ("demo-pass-change-me" if settings.DEBUG else None)
+        if password is None:
+            raise CommandError("Set SEED_STAFF_PASSWORD to choose the staff password. Never seed demo staff on a public server.")
         User = get_user_model()
         exam, _ = Examination.objects.update_or_create(code="JAMB", defaults={"name": "JAMB UTME", "latest_year": 2026})
         subject, _ = Subject.objects.get_or_create(code="DEMO-MTH", defaults={"name": "Demo Mathematics"})
         ExaminationSubject.objects.get_or_create(examination=exam, subject=subject)
         ExaminationSeason.objects.get_or_create(
             examination=exam, code="2026",
-            defaults={"name": "2026 season (demo dates)", "starts_at": datetime(2026, 1, 1, tzinfo=UTC),
-                      "ends_at": datetime(2026, 12, 31, tzinfo=UTC), "status": "active"},
+            defaults={"name": "2026 season (demo dates)", "starts_at": datetime(2026, 1, 1, tzinfo=timezone.utc),
+                      "ends_at": datetime(2026, 12, 31, tzinfo=timezone.utc), "status": "active"},
         )
         # Proposed policy from the product brief (UNCONFIRMED): latest two years free, third year 20/subject, older Pro.
         AccessRule.objects.get_or_create(examination=exam, years_back_min=0, years_back_max=1, tier="free")
@@ -55,7 +54,7 @@ class Command(BaseCommand):
         author, _ = User.objects.get_or_create(email="author@examora.local", defaults={"is_staff": True})
         reviewer, _ = User.objects.get_or_create(email="reviewer@examora.local", defaults={"is_staff": True})
         for u in (author, reviewer):
-            u.set_password("demo-pass-change-me")
+            u.set_password(password)
             u.save()
         from django.contrib.auth.models import Permission
         author.user_permissions.set(Permission.objects.filter(codename__in=[
@@ -81,4 +80,4 @@ class Command(BaseCommand):
             EditorialAudit.objects.create(actor=reviewer, action="published", question=q, revision=1,
                                           detail={"seeded": True})
         self.stdout.write(self.style.SUCCESS(
-            "Seeded DEMO data. Staff logins: author@examora.local / reviewer@examora.local (password: demo-pass-change-me)."))
+            "Seeded DEMO data. Staff logins: author@examora.local / reviewer@examora.local (password from SEED_STAFF_PASSWORD or the DEBUG default)."))
