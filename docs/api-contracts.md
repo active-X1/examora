@@ -11,11 +11,15 @@ Base `/api/v1/`. Success: `{"data": ..., "meta": {}}`. Error: `{"error": {"code"
 | POST | `/auth/password-reset/` `{email}` | public, throttled; identical response whether or not the email exists |
 | POST | `/auth/password-reset/confirm/` `{uid,token,password}` | public; token single-use, 1 hour; 400 `INVALID_RESET_LINK` / `WEAK_PASSWORD` |
 | POST | `/auth/logout/` · GET `/auth/me/` | |
-| POST | `/auth/native/register/` `{email,password,display_name?}` | Android app; no cookie/CSRF; 201 `{token, user}` (ADR 0004) |
-| POST | `/auth/native/login/` `{email,password}` | Android app; `{token, user}`; 401 `INVALID_CREDENTIALS` |
+| POST | `/auth/native/register/` `{email,password,display_name?}` | Android app; no cookie/CSRF; 201 `{token, user}`, or 201 `{verification_required:true, email}` when `EMAIL_VERIFICATION_REQUIRED=true` (ADR 0004) |
+| POST | `/auth/native/login/` `{email,password}` | Android app; `{token, user}`; 401 `INVALID_CREDENTIALS`; 403 `EMAIL_NOT_VERIFIED` (a new code is emailed) |
 | POST | `/auth/native/password-reset/` `{email}` | Android app; emails a code; same response whether or not the email exists |
 | POST | `/auth/native/password-reset/confirm/` `{code,password}` | Android app; code works once, 1 hour; revokes all tokens |
 
+| POST | `/auth/native/verify-email/` `{email,code}` | Android app; 6-digit code from the sign-up email; `200 {token, user}`; 400 `INVALID_CODE` (wrong, expired, or 5 wrong tries) |
+| POST | `/auth/native/resend-code/` `{email}` | Android app; always `200 {sent:true}`; one code per 30 s |
+| PATCH | `/auth/me/` `{display_name}` | Change your own name only |
+| GET | `/topics/?subject=CODE` | Topics with counts of usable published questions |
 | POST | `/ai/ask/` `{message, question_id?, history?[]}` | AI tutor (OpenRouter, server-side key). `200 {reply}`. 403 `QUESTION_NOT_ANSWERED` if `question_id` was not answered/submitted by this user; 403 `AI_PAUSED_DURING_EXAM` while a timed exam runs; 503 `AI_UNAVAILABLE`; throttled 30/hour |
 
 Android app requests send `Authorization: Token <key>` instead of the session cookie; `/auth/logout/` and `/auth/me/` accept either.

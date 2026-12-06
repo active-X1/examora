@@ -1,0 +1,45 @@
+name: Auto-fix (one-off)
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: backend } }
+    env: { DJANGO_SETTINGS_MODULE: config.settings.test }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r requirements.txt ruff
+
+      - name: Ignore the line-length rule (style only)
+        run: grep -q 'ignore = \["E501"\]' pyproject.toml || sed -i 's/^select = \["E", "F", "I", "UP"\]$/&\nignore = ["E501"]/' pyproject.toml
+
+      - name: Auto-fix imports and similar
+        run: ruff check . --fix
+        continue-on-error: true
+
+      - name: Commit lint fixes
+        working-directory: .
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || git commit -m "Ruff: ignore line length, sort imports"
+
+      - name: Generate the missing migrations
+        run: python manage.py makemigrations accounts examinations question_bank subscriptions assessments
+
+      - name: Commit migrations
+        working-directory: .
+        run: |
+          git add -A
+          git diff --cached --quiet || git commit -m "Add initial migrations"
+
+      - name: Push
+        working-directory: .
+        run: git push
+
+      - name: Show any lint errors that are left
+        run: ruff check .

@@ -62,3 +62,16 @@ class UserSubject(models.Model):
         constraints = [
             models.UniqueConstraint(fields=["user", "examination", "subject"], name="uniq_user_exam_subject")
         ]
+
+
+class EmailVerificationCode(models.Model):
+    """One-time 6-digit code emailed at sign-up. Only a salted hash is stored, never the code itself."""
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="verification_codes")
+    code_hash = models.CharField(max_length=64)
+    expires_at = models.DateTimeField()
+    attempts = models.PositiveSmallIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]

@@ -10,6 +10,8 @@ urlpatterns = [
     path("auth/password-reset/", views.PasswordResetRequestView.as_view(), name="auth-reset"),
     path("auth/password-reset/confirm/", views.PasswordResetConfirmView.as_view(), name="auth-reset-confirm"),
     path("auth/native/register/", views.NativeRegisterView.as_view(), name="native-register"),
+    path("auth/native/verify-email/", views.NativeVerifyEmailView.as_view(), name="native-verify"),
+    path("auth/native/resend-code/", views.NativeResendCodeView.as_view(), name="native-resend"),
     path("auth/native/login/", views.NativeLoginView.as_view(), name="native-login"),
     path("auth/native/password-reset/", views.NativePasswordResetRequestView.as_view(), name="native-reset"),
     path(

@@ -1,6 +1,5 @@
 import os
 from pathlib import Path
-
 import dj_database_url
 from dotenv import load_dotenv
 
@@ -123,8 +122,18 @@ OPENROUTER_MODEL = os.getenv("OPENROUTER_MODEL", "openai/gpt-4o-mini")
 OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
 AI_TIMEOUT_SECONDS = int(os.getenv("AI_TIMEOUT_SECONDS", "25"))  # keep below gunicorn's --timeout
 
+# Sign-up must be confirmed with an emailed code. Leave false until email sending works (BREVO_API_KEY).
+EMAIL_VERIFICATION_REQUIRED = os.getenv("EMAIL_VERIFICATION_REQUIRED", "false").lower() == "true"
+# Everything is free for now (no Pro paywall). Set EXAMORA_ALL_FREE=false to bring the access rules back.
+EXAMORA_ALL_FREE = os.getenv("EXAMORA_ALL_FREE", "true").lower() == "true"
+
 EXAMORA_FRONTEND_URL = os.getenv("EXAMORA_FRONTEND_URL", "http://localhost:5173").rstrip("/")
-EMAIL_BACKEND = os.getenv("EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend")
+# Render's free plan blocks SMTP ports, so production sends through Brevo's HTTPS API when BREVO_API_KEY is set.
+BREVO_API_KEY = os.getenv("BREVO_API_KEY", "")
+EMAIL_BACKEND = os.getenv(
+    "EMAIL_BACKEND",
+    "shared.brevo_backend.BrevoEmailBackend" if BREVO_API_KEY else "django.core.mail.backends.console.EmailBackend",
+)
 EMAIL_HOST = os.getenv("EMAIL_HOST", "")
 EMAIL_PORT = int(os.getenv("EMAIL_PORT", "587"))
 EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER", "")

@@ -14,7 +14,7 @@ Two ways to build the APK. **Bundled** is the default and does not need the webs
 1. Commit the migrations (the repo has none yet): `python manage.py makemigrations accounts examinations question_bank subscriptions assessments`
 2. Deploy the backend (Render or similar) and run `migrate`. Set `DJANGO_ALLOWED_HOSTS`, `DJANGO_SECRET_KEY`, `DJANGO_DEBUG=false`.
 3. Bundled mode: add `https://localhost` to `DJANGO_CORS_ALLOWED_ORIGINS` on the backend (the app's WebView origin).
-4. Password-reset emails need a real email provider (`EMAIL_*` variables); until then the code only prints in the server log.
+4. Sign-up and password-reset codes need email. Render's free plan blocks SMTP, so set `BREVO_API_KEY` and `DEFAULT_FROM_EMAIL` (a sender verified in Brevo). Then set `EMAIL_VERIFICATION_REQUIRED=true` to make new sign-ups confirm their email. Until then, codes only print in the server log.
 
 ## Build with GitHub Actions
 1. Repo **Settings → Secrets and variables → Actions → Variables → New repository variable**

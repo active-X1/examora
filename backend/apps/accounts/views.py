@@ -6,9 +6,9 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 from django.core.mail import send_mail
 from django.db import transaction
 from django.middleware.csrf import get_token
-from django.utils.decorators import method_decorator
 from django.utils.encoding import force_bytes, force_str
 from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
+from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect, ensure_csrf_cookie
 from rest_framework.authtoken.models import Token
 from rest_framework.permissions import AllowAny, IsAuthenticated
@@ -27,8 +27,12 @@ from .serializers import (
     NativePasswordResetConfirmSerializer,
     PasswordResetConfirmSerializer,
     PasswordResetRequestSerializer,
+    ProfileUpdateSerializer,
     RegisterSerializer,
+    ResendCodeSerializer,
+    VerifyEmailSerializer,
 )
+from .verification import check_code, issue_code
 
 
 class _AuthBase(APIView):
@@ -100,6 +104,13 @@ class MeView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
+        return ok(MeSerializer(request.user).data)
+
+    def patch(self, request):
+        ser = ProfileUpdateSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        request.user.display_name = ser.validated_data["display_name"]
+        request.user.save(update_fields=["display_name"])
         return ok(MeSerializer(request.user).data)
 
 
@@ -177,11 +188,47 @@ class PasswordResetConfirmView(_PublicAuthView):
 
 # ---- Mobile app (token) endpoints -------------------------------------------------------------
 
+def _pending_user(email):
+    """An unverified sign-up: inactive, with a code on file (so a deactivated account is never mistaken for one)."""
+    return (
+        get_user_model().objects.filter(email__iexact=email.strip(), is_active=False, verification_codes__isnull=False)
+        .distinct().first()
+    )
+
+
 class NativeRegisterView(_NativeAuthView):
     def post(self, request):
         ser = RegisterSerializer(data=request.data)
         ser.is_valid(raise_exception=True)
-        return ok(_token_payload(ser.save()), status=201)
+        user = ser.save()
+        if settings.EMAIL_VERIFICATION_REQUIRED:
+            user.is_active = False  # cannot sign in until the emailed code is entered
+            user.save(update_fields=["is_active"])
+            issue_code(user)
+            return ok({"verification_required": True, "email": user.email}, status=201)
+        return ok(_token_payload(user), status=201)
+
+
+class NativeVerifyEmailView(_NativeAuthView):
+    def post(self, request):
+        ser = VerifyEmailSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        user = _pending_user(ser.validated_data["email"])
+        if user is None or not check_code(user, ser.validated_data["code"]):
+            raise ApiError("INVALID_CODE", "That code is wrong or has expired. Ask for a new one.", 400)
+        user.is_active = True
+        user.save(update_fields=["is_active"])
+        return ok(_token_payload(user))
+
+
+class NativeResendCodeView(_NativeAuthView):
+    def post(self, request):
+        ser = ResendCodeSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        user = _pending_user(ser.validated_data["email"])
+        if user is not None:
+            issue_code(user)
+        return ok({"sent": True})  # same answer whether or not the email has a pending sign-up
 
 
 class NativeLoginView(_NativeAuthView):
@@ -190,7 +237,12 @@ class NativeLoginView(_NativeAuthView):
         ser.is_valid(raise_exception=True)
         email, password = ser.validated_data["email"].lower(), ser.validated_data["password"]
         user = authenticate(request, username=email, password=password)
-        if user is None:  # same message for unknown email and wrong password
+        if user is None:
+            pending = _pending_user(email)
+            if pending is not None and pending.check_password(password):
+                issue_code(pending)
+                raise ApiError("EMAIL_NOT_VERIFIED", "Confirm your email to continue. We sent you a new code.", 403)
+            # same message for unknown email and wrong password
             raise ApiError("INVALID_CREDENTIALS", "Email or password is incorrect.", 401)
         return ok(_token_payload(user))
 

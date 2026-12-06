@@ -29,6 +29,9 @@ Content: `python manage.py seed_content` loads 6 subjects (English, Mathematics,
 AI tutor: `apps/ai_tutor`, `POST /ai/ask/` via OpenRouter with a server-side key. A question can be explained only after the student answered it (practice) or submitted the exam; AI is off while an exam is running; 30 requests/hour; no new database tables. UI: "Ask AI tutor" on practice feedback and exam review, plus an `/ai` page.
 Not done: image upload to the AI, answer-quality review of the 60 questions, per-plan AI limits (product decision).
 
+## Added in step 7 (NOT yet executed in CI)
+App redesign in the existing theme: welcome slides, home with exam-date countdown, subject picker and setup (question count, topic) for timed exams and practice, results list, tips, profile page (name, exam date, share, privacy, terms, sign out) replacing the old header links. Sign-up has confirm password and a show/hide eye (also on reset). Emailed 6-digit confirmation code (`EmailVerificationCode`, needs migration 0002: run the auto-fix workflow), sent via Brevo's HTTPS API (`shared/brevo_backend.py`). Everything is free for now (`EXAMORA_ALL_FREE`). Android Back goes to the previous screen; on Home, Login and Welcome it asks to press twice to exit. Not done: dark mode, flashcards, full 4-subject mock CBT, reminders, bookmarks list (the API returns no question text), account deletion.
+
 ## Verification status — read this
 The authoring environment had no network, so Django/DRF/npm packages were never installed. Only Python syntax checks ran. **Migrations were not generated, no test has run, and the frontend has not been type-checked or built.** Expect some first-run fixes. Order: `makemigrations` → `test` → `npm install && npm run typecheck && npm run build`.
 

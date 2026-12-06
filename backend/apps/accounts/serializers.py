@@ -76,3 +76,16 @@ class PasswordResetConfirmSerializer(serializers.Serializer):
 class NativePasswordResetConfirmSerializer(serializers.Serializer):
     code = serializers.CharField()
     password = serializers.CharField(trim_whitespace=False)
+
+
+class VerifyEmailSerializer(serializers.Serializer):
+    email = serializers.EmailField()
+    code = serializers.CharField(max_length=12)
+
+
+class ResendCodeSerializer(serializers.Serializer):
+    email = serializers.EmailField()
+
+
+class ProfileUpdateSerializer(serializers.Serializer):
+    display_name = serializers.CharField(max_length=80, allow_blank=True, trim_whitespace=True)

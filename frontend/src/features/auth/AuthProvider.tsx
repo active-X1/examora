@@ -36,12 +36,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
   const register = useCallback(async (email: string, password: string, display_name: string) => {
     if (IS_NATIVE) {
-      const r = await api<{ token: string; user: User }>('/auth/native/register/', { method: 'POST', body: { email, password, display_name } })
-      tokenStore.set(r.token)
-      setUser(r.user)
-      return
+      const r = await api<{ token?: string; user?: User; verification_required?: boolean }>('/auth/native/register/', {
+        method: 'POST',
+        body: { email, password, display_name },
+      })
+      if (r.verification_required) return { verificationRequired: true }
+      if (r.token && r.user) {
+        tokenStore.set(r.token)
+        setUser(r.user)
+      }
+      return { verificationRequired: false }
     }
     setUser(await api<User>('/auth/register/', { method: 'POST', body: { email, password, display_name } }))
+    return { verificationRequired: false }
+  }, [])
+  const verifyEmail = useCallback(async (email: string, code: string) => {
+    const r = await api<{ token: string; user: User }>('/auth/native/verify-email/', { method: 'POST', body: { email, code } })
+    tokenStore.set(r.token)
+    setUser(r.user)
+  }, [])
+  const updateName = useCallback(async (name: string) => {
+    setUser(await api<User>('/auth/me/', { method: 'PATCH', body: { display_name: name } }))
   }, [])
   const logout = useCallback(async () => {
     if (IS_NATIVE) {
@@ -59,8 +74,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const value = useMemo<AuthState>(
-    () => ({ user, loading, login, register, logout }),
-    [user, loading, login, register, logout],
+    () => ({ user, loading, login, register, verifyEmail, updateName, logout }),
+    [user, loading, login, register, verifyEmail, updateName, logout],
   )
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

@@ -5,6 +5,7 @@ Fail closed: no rule, no latest_year, or no entitlement => Pro-only.
 import random
 from collections import Counter, defaultdict
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.utils import timezone
@@ -19,6 +20,8 @@ Tier = AccessRule.Tier
 
 
 def has_active_entitlement(user, examination, now=None) -> bool:
+    if settings.EXAMORA_ALL_FREE:  # everything is free for now: treat every user as Pro
+        return True
     now = now or timezone.now()
     return Entitlement.objects.filter(
         user=user, examination=examination, status=Entitlement.Status.ACTIVE, starts_at__lte=now, expires_at__gt=now
