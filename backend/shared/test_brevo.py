@@ -1,6 +1,6 @@
 import json
-from unittest.mock import MagicMock, patch
 import urllib.error
+from unittest.mock import MagicMock, patch
 
 from django.core.mail import EmailMessage
 from django.test import SimpleTestCase, override_settings
